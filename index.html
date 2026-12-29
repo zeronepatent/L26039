@@ -175,7 +175,7 @@ th .ex{color:#fff}
 <div id="peek" role="dialog" aria-label="증거 미리보기" hidden></div>
 <dialog id="view"></dialog>
 <script>
-const CFG={"salt": "x7tNon77EGLcsT7rnpedcQ==", "it": 600000};
+const CFG={"salt": "ZfCy5KGm0V/R3LgIa8Mv5w==", "it": 2000000};
 const $=s=>document.querySelector(s),b64=u=>btoa(String.fromCharCode(...u)),ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 let KEY,D,cur=-1,spy,urls={};
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -188,7 +188,7 @@ const lazy=r=>r.querySelectorAll('img[data-f]').forEach(i=>io.observe(i));
 
 /* 잠금 해제 */
 async function unlock(raw){KEY=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);D=JSON.parse(new TextDecoder().decode(await open_(await get('d.bin'))))}
-async function derive(pw){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw.trim().toLowerCase()),'PBKDF2',false,['deriveBits']);return new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:ub64(CFG.salt),iterations:CFG.it},k,256))}
+async function derive(pw){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw.normalize('NFC').replace(/[\s-]/g,'').toLowerCase()),'PBKDF2',false,['deriveBits']);return new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:ub64(CFG.salt),iterations:CFG.it},k,256))}
 $('#lock form').onsubmit=async e=>{e.preventDefault();const b=$('#lock button'),m=$('#msg');b.disabled=true;b.textContent='확인하는 중';m.textContent='';
  try{const raw=await derive($('#pw').value);await unlock(raw);try{sessionStorage.setItem('k',b64(raw))}catch{}start()}
  catch(x){m.textContent=x.message==='net'?'자료를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.':'비밀번호가 맞지 않습니다. 다시 입력해 주세요.';$('#pw').select()}
