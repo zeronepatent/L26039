@@ -20,27 +20,11 @@ a{color:var(--blue)}
 :focus-visible{outline:3px solid var(--sky);outline-offset:2px;box-shadow:0 0 0 2px var(--navy)}
 [hidden]{display:none!important}
 
-/* 잠금 화면 */
-#lock{min-height:100dvh;display:grid;place-items:center;padding:32px 20px;background:var(--surface)}
-#lock form{width:min(420px,100%)}
-#lock .br{display:flex;align-items:center;gap:14px;margin:0 0 36px;font-weight:700;font-size:18px;color:var(--navy)}
-#lock img{height:58px;width:auto;display:block;mix-blend-mode:multiply}
-#lock h1{font-size:26px;line-height:1.45;margin:0 0 8px;color:var(--navy)}
-#lock p{margin:0 0 28px;color:var(--mute);font-size:16px;line-height:1.7}
-#lock label{display:block;font-size:15px;font-weight:500;margin-bottom:6px}
-#lock input{width:100%;height:52px;padding:0 14px;border:1px solid #8c97ab;background:#fff;border-radius:0}
-#lock button{width:100%;height:52px;margin-top:12px;border:0;background:var(--navy);color:#fff;font-weight:500}
-#lock button:hover{background:var(--blue)}
-#lock button:disabled{opacity:.6;cursor:default}
-#msg{min-height:1.7em;margin:12px 0 0!important;color:#a3243b!important;font-size:15px!important}
-
 /* 상단 */
 .bar{position:sticky;top:0;z-index:20;height:var(--top);display:flex;align-items:center;gap:20px;padding:0 28px;background:#fff;border-bottom:1px solid var(--line)}
 .bar .logo{border:0;background:none;padding:0;display:flex;align-items:center;gap:12px;font-weight:700;font-size:17px;color:var(--navy)}
 .bar img{height:40px;width:auto;display:block}
 .bar .sp{flex:1}
-.bar .txt{border:0;background:none;padding:8px 4px;font-size:15px;color:var(--mute)}
-.bar .txt:hover{color:var(--blue);text-decoration:underline;text-underline-offset:4px}
 .bar .menu{display:none}
 
 /* 첫 화면 */
@@ -151,23 +135,11 @@ th .ex{color:#fff}
 </style>
 </head>
 <body>
-<section id="lock">
- <form autocomplete="off">
-  <div class="br"><img src="logo.png" alt="" width="800" height="360">제로원특허법률사무소</div>
-  <h1>고객 보고 자료</h1>
-  <p>안내받으신 비밀번호를 입력해 주세요.</p>
-  <label for="pw">비밀번호</label>
-  <input id="pw" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required>
-  <button>자료 보기</button>
-  <p id="msg" role="alert"></p>
- </form>
-</section>
 <div id="app" hidden>
  <div class="bar">
   <button class="logo" id="homeBtn" title="첫 화면으로"><img src="logo.png" alt="" width="800" height="360"><span>제로원특허법률사무소</span></button>
   <span class="sp"></span>
   <button class="menu" id="menuBtn" aria-expanded="false" aria-controls="toc" hidden>목차</button>
-  <button class="txt" id="lockBtn">잠그기</button>
  </div>
  <section id="home"></section>
  <div id="case" hidden><aside id="toc"></aside><main><article id="art"></article></main></div>
@@ -175,26 +147,15 @@ th .ex{color:#fff}
 <div id="peek" role="dialog" aria-label="증거 미리보기" hidden></div>
 <dialog id="view"></dialog>
 <script>
-const CFG={"salt": "ZfCy5KGm0V/R3LgIa8Mv5w==", "it": 2000000};
-const $=s=>document.querySelector(s),b64=u=>btoa(String.fromCharCode(...u)),ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-let KEY,D,cur=-1,spy,urls={};
+const $=s=>document.querySelector(s);
+let D,cur=-1,spy;
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-async function open_(buf){const u=new Uint8Array(buf);return crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},KEY,u.slice(12))}
-async function get(p){const r=await fetch(p);if(!r.ok)throw Error('net');return r.arrayBuffer()}
-function file(h){return urls[h]??=(async()=>URL.createObjectURL(new Blob([await open_(await get('f/'+D.files[h][0]))],{type:D.files[h][1]})))().catch(e=>{delete urls[h];throw e})}
+async function file(h){return 'f/'+D.files[h]}
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;io.unobserve(e.target);load(e.target)}),{rootMargin:'700px'});
 function load(i){file(i.dataset.f).then(u=>i.src=u).catch(()=>{i.alt='이미지를 불러오지 못했습니다. 새로고침해 주세요.'})}
 const lazy=r=>r.querySelectorAll('img[data-f]').forEach(i=>io.observe(i));
 
-/* 잠금 해제 */
-async function unlock(raw){KEY=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);D=JSON.parse(new TextDecoder().decode(await open_(await get('d.bin'))))}
-async function derive(pw){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw.normalize('NFC').replace(/[\s-]/g,'').toLowerCase()),'PBKDF2',false,['deriveBits']);return new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:ub64(CFG.salt),iterations:CFG.it},k,256))}
-$('#lock form').onsubmit=async e=>{e.preventDefault();const b=$('#lock button'),m=$('#msg');b.disabled=true;b.textContent='확인하는 중';m.textContent='';
- try{const raw=await derive($('#pw').value);await unlock(raw);try{sessionStorage.setItem('k',b64(raw))}catch{}start()}
- catch(x){m.textContent=x.message==='net'?'자료를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.':'비밀번호가 맞지 않습니다. 다시 입력해 주세요.';$('#pw').select()}
- b.disabled=false;b.textContent='자료 보기'};
-$('#lockBtn').onclick=()=>{try{sessionStorage.removeItem('k')}catch{}location.hash='';location.reload()};
-function start(){$('#lock').hidden=true;$('#app').hidden=false;home();route()}
+function start(){$('#app').hidden=false;home();route()}
 
 /* 화면 */
 function home(){$('#home').innerHTML='<div class="intro"><h1>디자인 무효심판 청구이유</h1><p>디자인을 누르면 청구이유 전문을 볼 수 있습니다.</p></div><div class="pair">'+D.cases.map((c,i)=>`<a class="design" href="#/${i+1}"><div class="plate ${c.plate}"><img data-f="${c.img}" alt="${esc(c.name)} 대표 도면"></div><div class="d"><h2>${esc(c.name)}</h2><p class="no">디자인등록 제${c.no}호</p><ul>${c.form.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><dl>${c.meta.map(m=>`<dt>${esc(m[0])}</dt><dd>${esc(m[1])}</dd>`).join('')}</dl><span class="go">청구이유 보기</span></div></a>`).join('')+'</div>';lazy($('#home'))}
@@ -253,7 +214,7 @@ function pic(f){dlg('도면과 사진',f.dataset.alt,`<div class="pages"><div cl
 view.addEventListener('close',()=>{document.documentElement.style.overflow='';view.innerHTML=''});
 view.addEventListener('click',e=>{if(e.target===view)view.close()});
 
-(async()=>{let k;try{k=sessionStorage.getItem('k')}catch{}if(k)try{await unlock(ub64(k));return start()}catch{try{sessionStorage.removeItem('k')}catch{}}$('#pw').focus()})();
+fetch('d.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{D=d;start()}).catch(()=>document.body.insertAdjacentHTML('afterbegin','<p style="padding:32px 20px">자료를 불러오지 못했습니다. 인터넷 연결을 확인하고 새로고침해 주세요.</p>'));
 </script>
 <noscript>이 자료를 보려면 브라우저에서 자바스크립트를 켜 주세요.</noscript>
 </body>
